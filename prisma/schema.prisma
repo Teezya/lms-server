@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum AssignmentType {
+  TEST
+  DOCUMENT
+}
+
+enum AssignmentStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role
+  groupId      Int?
+  group        Group?       @relation(fields: [groupId], references: [id])
+  lastLogin    DateTime?
+  submissions  Submission[]
+  grades       Grade[]
+  actions      AuditLog[]
+  createdAt    DateTime     @default(now())
+}
+
+model Course {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String
+  createdAt   DateTime   @default(now())
+  groups      Group[]
+  themes      Theme[]
+}
+
+model Group {
+  id       Int          @id @default(autoincrement())
+  name     String
+  courseId Int
+  course   Course       @relation(fields: [courseId], references: [id])
+  users    User[]
+  attempts Assignment[] @relation("AssignmentGroup")
+}
+
+model Theme {
+  id          Int          @id @default(autoincrement())
+  courseId    Int
+  title       String
+  description String
+  course      Course       @relation(fields: [courseId], references: [id])
+  assignments Assignment[]
+}
+
+model Category {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  description String?
+  assignments Assignment[]
+}
+
+model Assignment {
+  id            Int             @id @default(autoincrement())
+  themeId        Int
+  groupId        Int
+  type           AssignmentType
+  categoryId     Int
+  title          String
+  description    String?
+  startDate      DateTime
+  deadline       DateTime
+  maxScore       Int             @default(100)
+  filePath       String?
+  reopenedCount  Int             @default(0)
+  theme          Theme           @relation(fields: [themeId], references: [id])
+  group          Group           @relation("AssignmentGroup", fields: [groupId], references: [id])
+  category       Category        @relation(fields: [categoryId], references: [id])
+  test           Test?
+  submissions    Submission[]
+  grades         Grade[]
+}
+
+model Test {
+  id           Int        @id @default(autoincrement())
+  assignmentId Int        @unique
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  questions    Question[]
+}
+
+model Question {
+  id       Int      @id @default(autoincrement())
+  testId   Int
+  text     String
+  image    String?
+  test     Test     @relation(fields: [testId], references: [id])
+  answers  Answer[]
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  questionId Int
+  text       String
+  isCorrect  Boolean  @default(false)
+  question   Question @relation(fields: [questionId], references: [id])
+}
+
+model Submission {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  assignmentId Int
+  filePath     String?
+  score        Int      @default(0)
+  submittedAt  DateTime @default(now())
+  student      User     @relation(fields: [studentId], references: [id])
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+}
+
+model Grade {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  assignmentId Int
+  score        Int
+  updatedAt    DateTime @updatedAt
+  student      User     @relation(fields: [studentId], references: [id])
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+
+  @@unique([studentId, assignmentId])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  action    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
