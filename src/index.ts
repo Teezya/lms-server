@@ -8,7 +8,13 @@ import { studentRouter } from "./routes/student.js";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true,
+  methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
+  allowedHeaders: "Origin,X-Requested-With,Content-Type,Accept,Authorization"
+}));
+app.options("*", cors());
 app.use(express.json({ limit: "10mb" }));
 app.use("/uploads", express.static(path.resolve("uploads")));
 
